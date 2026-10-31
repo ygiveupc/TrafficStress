@@ -52,10 +52,10 @@ struct Tools {
     Column() {
       // 顶部标题栏
       Row({ space: 10 }) {
-        Text('‹')
-          .fontSize(28)
+        Text('←')
+          .fontSize(22)
           .fontColor(C_PRIMARY)
-          .width(28)
+          .width(30)
           .textAlign(TextAlign.Center)
           .onClick(() => {
             router.back();

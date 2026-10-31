@@ -252,6 +252,8 @@ export class StressEngine {
     this.lastError = '';
     this.activeMs = 0;
     this.urlCursor = 0;
+    // 重置剩余时长：否则上一个任务暂停时冻结的余量会带到新任务，导致新任务提前结束
+    this.durationRemainMs = cfg.durationMs;
     this.state = StressState.RUNNING;
     this.runStartAt = Date.now();
     this.lastTickAt = this.runStartAt;
@@ -508,13 +510,10 @@ export class StressEngine {
 
   // ---------------- 时长限制与源预检 ----------------
 
-  /** 启动/恢复时长定时器（durationMs=0 时不启用） */
+  /** 启动/恢复时长定时器（durationMs=0 时不启用；剩余时长由 start/freeze 维护） */
   private armDurationTimer(): void {
-    if (this.config.durationMs <= 0) {
+    if (this.config.durationMs <= 0 || this.durationRemainMs <= 0) {
       return;
-    }
-    if (this.durationRemainMs <= 0) {
-      this.durationRemainMs = this.config.durationMs;
     }
     this.clearDurationTimer();
     this.durationDeadline = Date.now() + this.durationRemainMs;
