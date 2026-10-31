@@ -1,0 +1,7 @@
+# Define project specific obfuscation rules.
+# 流量压测为自用工具，默认关闭混淆（build-profile.json5 中 enable: false）。
+
+-enable-property-obfuscation
+-enable-toplevel-obfuscation
+-enable-filename-obfuscation
+-enable-export-obfuscation

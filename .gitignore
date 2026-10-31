@@ -1,0 +1,32 @@
+# ---- 构建产物 ----
+/build/
+/entry/build/
+/*/build/
+/.hvigor/
+/.cxx/
+/oh_modules/
+/entry/oh_modules/
+
+# ---- IDE ----
+/.idea/
+*.iml
+.DS_Store
+
+# ---- 本地签名材料（由 DevEco 自动签名生成，勿提交）----
+*.p12
+*.cer
+*.p7b
+*.keystore
+
+# 本机构建配置含明文签名密码，只提交无签名的模板 build-profile.example.json5
+/build-profile.json5
+
+# ---- 临时/调试产物 ----
+/tools/*.png
+/tools/__pycache__/
+*.log
+*.jpeg
+*.jpg
+
+# ---- 本地环境 ----
+local.properties

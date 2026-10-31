@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "traffic_stress",
+  "version": "1.0.0",
+  "description": "HarmonyOS NEXT 原生流量压测工具（自用/私有分发）",
+  "main": "",
+  "author": "",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}
