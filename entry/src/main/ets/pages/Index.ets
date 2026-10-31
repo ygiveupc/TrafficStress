@@ -1129,13 +1129,14 @@ struct Index {
         }
         .width('100%')
       } else {
-        Button(this.state === StressState.FINISHED ? '重新开始压测' : '开始压测')
+        Button(this.probing ? '正在预检压测源…' : (this.state === StressState.FINISHED ? '重新开始压测' : '开始压测'))
           .fontSize(16)
           .fontColor('#FFFFFF')
-          .backgroundColor(C_PRIMARY)
+          .backgroundColor(this.probing ? '#7A0A59F7' : C_PRIMARY)
           .width('100%')
           .height(48)
           .borderRadius(24)
+          .enabled(!this.probing)
           .onClick(() => {
             this.requestStart();
           })
