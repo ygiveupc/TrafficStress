@@ -8,13 +8,14 @@
  *  - 合规区：统计口径声明、耗电发热提示、使用限制声明、压测记录（可查看详情并复制导出）
  */
 
-import { promptAction, router } from '@kit.ArkUI';
+import { promptAction } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { pasteboard } from '@kit.BasicServicesKit';
 import { StressEngine } from '../service/StressEngine';
 import { NetWatcher, NetStatus } from '../service/NetWatcher';
 import { RecordStore } from '../service/RecordStore';
+import { SourceStore, CustomSource } from '../service/SourceStore';
+import { SourceOption, STRESS_SOURCES } from '../model/Sources';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_WARN, C_WARN_BG, C_DANGER, C_OK }
   from '../model/Theme';
 import {
@@ -31,13 +32,7 @@ import {
   stopReasonText
 } from '../model/StressTypes';
 
-// ---------------- 预置压测源（均为公开、允许下载测速的静态资源/公共镜像） ----------------
-
-class SourceOption {
-  name: string = '';
-  url: string = '';
-  note: string = '';
-}
+// ---------------- 压测源（清单统一在 model/Sources.ets 维护，与工具箱的测速页共用） ----------------
 
 /** 源预检结果 */
 interface ProbeItem {
@@ -46,33 +41,7 @@ interface ProbeItem {
   err: string;
 }
 
-function makeSource(name: string, url: string, note: string): SourceOption {
-  const s: SourceOption = new SourceOption();
-  s.name = name;
-  s.url = url;
-  s.note = note;
-  return s;
-}
-
-/** ISO 大文件路径（各镜像通用，跟随 ubuntu-releases 最新点版本） */
-const ISO_PATH: string = '/ubuntu-releases/26.04.1/ubuntu-26.04.1-live-server-amd64.iso';
-
-const SOURCES: SourceOption[] = [
-  makeSource('CERNET 镜像（国内 · 推荐）',
-    `https://mirrors.cernet.edu.cn${ISO_PATH}`,
-    '教育网统一入口，自动就近调度；实测 60MB/s+'),
-  makeSource('多源混合（自动轮换 · 防限流）', '',
-    '在下面所有预置源之间轮换请求，分摊单站压力'),
-  makeSource('Cloudflare 测速节点',
-    'https://speed.cloudflare.com/__down?bytes=16777216',
-    '官方测速接口，国内线路较慢'),
-  makeSource('网易镜像（国内）',
-    `https://mirrors.163.com${ISO_PATH}`,
-    '公共镜像站大文件，速度中等'),
-  makeSource('自定义地址（仅限自有/授权服务器）',
-    '',
-    '仅允许自有或已授权服务器')
-];
+const SOURCES: SourceOption[] = STRESS_SOURCES;
 
 /** 最长运行时长选项（秒），0 表示不限 */
 const DURATION_OPTIONS: number[] = [0, 60, 300, 900, 1800];
@@ -92,9 +61,16 @@ function cardStyle() {
   .padding(16)
 }
 
-@Entry
+/**
+ * 首页 · 压测
+ *
+ * 作为「首页」页签的内容组件（由 pages/Main.ets 的 Tabs 承载），
+ * 只放「设参数 → 看实时数据 → 开始/暂停/停止」这条主流程；
+ * 记录移到「我的」，网络信息与设置也归「我的」，避免首屏过长。
+ */
+
 @Component
-struct Index {
+export struct StressView {
   // -------- 参数区状态 --------
   @State quotaText: string = '500';
   @State threads: number = 8;
@@ -126,13 +102,17 @@ struct Index {
   // -------- 网络 / 记录 --------
   @State netLabel: string = '检测中';
   @State netCellular: boolean = false;
-  @State records: StressRecord[] = [];
+
+  // -------- 自定义源（可保存复用） --------
+  @State customList: CustomSource[] = [];
 
   private engine: StressEngine = StressEngine.shared();
   private watcher: NetWatcher = new NetWatcher();
 
   aboutToAppear(): void {
-    RecordStore.init(getContext(this) as common.UIAbilityContext);
+    const ctx: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
+    RecordStore.init(ctx);
+    SourceStore.init(ctx);
     this.engine.onSnapshot = (s: EngineSnapshot) => {
       this.applySnapshot(s);
     };
@@ -144,8 +124,26 @@ struct Index {
     };
     this.watcher.start();
     this.refreshMs = this.engine.getRefreshMs();
-    this.reloadRecords();
     this.applySnapshot(this.engine.snapshot());
+    this.restoreSourcePrefs();
+  }
+
+  /** 恢复上次的源选择、自定义地址草稿与已保存的自定义源 */
+  private async restoreSourcePrefs(): Promise<void> {
+    this.customList = await SourceStore.loadList();
+    const draft: string = await SourceStore.loadDraft();
+    if (draft !== '') {
+      this.customUrl = draft;
+    }
+    const name: string = await SourceStore.loadSelected();
+    if (name !== '') {
+      for (let i = 0; i < SOURCES.length; i++) {
+        if (SOURCES[i].name === name) {
+          this.sourceIndex = i;
+          break;
+        }
+      }
+    }
   }
 
   /** 切换刷新频率：立即生效，运行中也可切 */
@@ -195,8 +193,7 @@ struct Index {
         url: this.currentUrl()
       };
       await RecordStore.save(rec);
-      this.reloadRecords();
-    }
+      }
     try {
       promptAction.showToast({ message: stopReasonText(reason), duration: 2500 });
     } catch (err) {
@@ -217,12 +214,6 @@ struct Index {
     } else if (s.cellular && this.state === StressState.RUNNING) {
       promptAction.showToast({ message: '已切换到移动数据，压测正在消耗套餐流量', duration: 3000 });
     }
-  }
-
-  private reloadRecords(): void {
-    RecordStore.load().then((list: StressRecord[]) => {
-      this.records = list;
-    });
   }
 
   /** 当前选中的源配置项 */
@@ -275,49 +266,58 @@ struct Index {
     return s === undefined ? '' : s.note;
   }
 
-  /** 记录详情文本（用于弹窗展示与复制导出） */
-  private recordDetailText(r: StressRecord): string {
-    const lines: string[] = [];
-    lines.push('【流量压测记录】');
-    lines.push(`时间：${formatRecordTime(r.ts)}`);
-    lines.push(`总流量：${formatBytes(r.bytes)}`);
-    lines.push(`有效时长：${formatDuration(r.durationMs)}`);
-    lines.push(`平均速率：${formatSpeed(r.avgBps)}`);
-    lines.push(`峰值速率：${formatSpeed(r.peakBps)}`);
-    lines.push(`成功 / 失败：${r.okCount} / ${r.failCount}`);
-    lines.push(`结束原因：${stopReasonText(r.reason)}`);
-    lines.push(`压测源：${r.url}`);
-    return lines.join('\n');
+  // ---------------- 自定义源的保存与复用 ----------------
+
+  /** 切换源：记住选择，下次打开还是这个源 */
+  private onSelectSource(index: number): void {
+    this.sourceIndex = index;
+    SourceStore.saveSelected(SOURCES[index].name);
   }
 
-  private copyText(text: string): void {
-    const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
-    pasteboard.getSystemPasteboard().setData(data).then(() => {
-      promptAction.showToast({ message: '已复制到剪贴板', duration: 1500 });
-    }).catch((err: BusinessError) => {
-      promptAction.showToast({ message: `复制失败：${err.message}`, duration: 2000 });
+  /** 从地址里取主机名，作为自定义源的默认名称 */
+  private hostOf(url: string): string {
+    let rest: string = url;
+    if (rest.indexOf('https://') === 0) {
+      rest = rest.substring(8);
+    } else if (rest.indexOf('http://') === 0) {
+      rest = rest.substring(7);
+    }
+    const slash: number = rest.indexOf('/');
+    if (slash >= 0) {
+      rest = rest.substring(0, slash);
+    }
+    return rest;
+  }
+
+  /** 保存当前输入的自定义地址，之后可直接从「我的源」里选 */
+  private saveCustomSource(): void {
+    const url: string = this.customUrl.trim();
+    if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
+      promptAction.showToast({ message: '请填写以 http:// 或 https:// 开头的地址', duration: 2500 });
+      return;
+    }
+    const host: string = this.hostOf(url);
+    if (host === '') {
+      promptAction.showToast({ message: '地址缺少主机名', duration: 2500 });
+      return;
+    }
+    SourceStore.add(host, url).then((list: CustomSource[]) => {
+      this.customList = list;
+      SourceStore.saveDraft(url);
+      promptAction.showToast({ message: `已保存：${host}`, duration: 2000 });
     });
   }
 
-  private showRecordDetail(r: StressRecord): void {
-    const text: string = this.recordDetailText(r);
-    AlertDialog.show({
-      title: '压测记录详情',
-      message: text,
-      autoCancel: true,
-      alignment: DialogAlignment.Center,
-      primaryButton: {
-        value: '关闭',
-        action: () => {
-        }
-      },
-      secondaryButton: {
-        value: '复制详情',
-        fontColor: C_PRIMARY,
-        action: () => {
-          this.copyText(text);
-        }
-      }
+  private useSavedSource(item: CustomSource): void {
+    this.customUrl = item.url;
+    SourceStore.saveDraft(item.url);
+    promptAction.showToast({ message: `已填入：${item.name}`, duration: 1500 });
+  }
+
+  private removeSavedSource(item: CustomSource): void {
+    SourceStore.remove(item.url).then((list: CustomSource[]) => {
+      this.customList = list;
+      promptAction.showToast({ message: `已删除：${item.name}`, duration: 1500 });
     });
   }
 
@@ -529,18 +529,6 @@ struct Index {
         .layoutWeight(1)
 
         Row({ space: 8 }) {
-          Text('网络工具')
-            .fontSize(12)
-            .fontColor(C_PRIMARY)
-            .backgroundColor(C_PRIMARY_BG)
-            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-            .borderRadius(999)
-            .onClick(() => {
-              router.pushUrl({ url: 'pages/Tools' }).catch((err: BusinessError) => {
-                promptAction.showToast({ message: `打开工具失败：${err.message}`, duration: 2000 });
-              });
-            })
-
           Text(this.stateText())
             .fontSize(13)
             .fontColor(this.stateColor())
@@ -557,7 +545,6 @@ struct Index {
         Column({ space: 12 }) {
           this.ParamCard()
           this.MonitorCard()
-          this.RecordCard()
           this.NoticeCard()
         }
         .width('100%')
@@ -735,23 +722,67 @@ struct Index {
           .font({ size: 14 })
           .width('100%')
           .onSelect((index: number) => {
-            this.sourceIndex = index;
+            this.onSelectSource(index);
           })
         Text(this.currentSourceNote())
           .fontSize(11)
           .fontColor(C_TEXT2)
         if (this.sourceIndex === SOURCES.length - 1) {
-          TextInput({ text: this.customUrl, placeholder: 'https://your-server.com/file.bin' })
-            .type(InputType.URL)
-            .width('100%')
-            .height(38)
-            .fontSize(13)
-            .onChange((v: string) => {
-              this.customUrl = v;
-            })
+          Row({ space: 8 }) {
+            TextInput({ text: this.customUrl, placeholder: 'https://your-server.com/file.bin' })
+              .type(InputType.URL)
+              .layoutWeight(1)
+              .height(38)
+              .fontSize(13)
+              .onChange((v: string) => {
+                this.customUrl = v;
+              })
+              .onBlur(() => {
+                SourceStore.saveDraft(this.customUrl.trim());
+              })
+            Button('保存')
+              .fontSize(13)
+              .fontColor('#FFFFFF')
+              .backgroundColor(C_PRIMARY)
+              .height(38)
+              .borderRadius(19)
+              .width(64)
+              .onClick(() => {
+                this.saveCustomSource();
+              })
+          }
+          .width('100%')
+
           Text('⚠ 仅允许压测自有或已获授权的服务器，禁止对第三方未授权地址压测')
             .fontSize(11)
             .fontColor(C_WARN)
+
+          if (this.customList.length > 0) {
+            Text(`我的源（${this.customList.length}）· 点击填入，长按删除`)
+              .fontSize(11)
+              .fontColor(C_TEXT2)
+            Flex({ wrap: FlexWrap.Wrap }) {
+              ForEach(this.customList, (item: CustomSource) => {
+                Text(item.name)
+                  .fontSize(11)
+                  .fontColor(C_PRIMARY)
+                  .backgroundColor(C_PRIMARY_BG)
+                  .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+                  .borderRadius(999)
+                  .margin({ right: 8, bottom: 8 })
+                  .maxLines(1)
+                  .constraintSize({ maxWidth: 200 })
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .onClick(() => {
+                    this.useSavedSource(item);
+                  })
+                  .gesture(LongPressGesture().onAction(() => {
+                    this.removeSavedSource(item);
+                  }))
+              }, (item: CustomSource) => item.url)
+            }
+            .width('100%')
+          }
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -967,78 +998,6 @@ struct Index {
           .width('100%')
       }
     }
-    .cardStyle()
-  }
-
-  // ---- 记录卡 ----
-
-  @Builder
-  RecordCard() {
-    Column({ space: 10 }) {
-      Row() {
-        Text('压测记录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_TEXT)
-          .layoutWeight(1)
-        if (this.records.length > 0) {
-          Text('清空')
-            .fontSize(13)
-            .fontColor(C_DANGER)
-            .onClick(() => {
-              RecordStore.clear().then(() => {
-                this.records = [];
-                promptAction.showToast({ message: '记录已清空', duration: 1500 });
-              });
-            })
-        }
-      }
-      .width('100%')
-
-      if (this.records.length === 0) {
-        Text('暂无记录，完成一次压测后自动保存')
-          .fontSize(12)
-          .fontColor(C_TEXT2)
-          .width('100%')
-      } else {
-        ForEach(this.records, (r: StressRecord) => {
-          Column({ space: 4 }) {
-            Row() {
-              Text(formatRecordTime(r.ts))
-                .fontSize(13)
-                .fontColor(C_TEXT)
-                .fontWeight(FontWeight.Medium)
-                .layoutWeight(1)
-              Text(stopReasonText(r.reason))
-                .fontSize(11)
-                .fontColor(r.reason === StopReason.QUOTA ? C_OK : C_TEXT2)
-            }
-            .width('100%')
-
-            Row() {
-              Text(`总流量 ${formatBytes(r.bytes)}`)
-                .fontSize(12)
-                .fontColor(C_TEXT2)
-              Text(`时长 ${formatDuration(r.durationMs)}`)
-                .fontSize(12)
-                .fontColor(C_TEXT2)
-              Text(`均值 ${formatSpeed(r.avgBps)}`)
-                .fontSize(12)
-                .fontColor(C_TEXT2)
-            }
-            .width('100%')
-            .justifyContent(FlexAlign.SpaceBetween)
-          }
-          .width('100%')
-          .padding({ top: 8, bottom: 8 })
-          .border({ width: { top: 0.5 }, color: '#0F182431' })
-          .onClick(() => {
-            this.showRecordDetail(r);
-          })
-        }, (r: StressRecord) => `${r.ts}`)
-      }
-    }
-    .alignItems(HorizontalAlign.Start)
     .cardStyle()
   }
 

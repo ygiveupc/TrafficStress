@@ -10,7 +10,7 @@
  * 注：鸿蒙不向普通应用开放 ICMP，故「Ping」为 TCP 握手时延，非 ICMP 往返时延。
  */
 
-import { promptAction, router } from '@kit.ArkUI';
+import { promptAction } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { NetTools, TcpProbeResult, DnsResult, HttpProbeResult, delay } from '../service/NetTools';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_WARN, C_DANGER, C_OK, C_DIVIDER, C_CHIP_BG }
@@ -29,9 +29,8 @@ function cardStyle() {
   .padding(16)
 }
 
-@Entry
 @Component
-struct Tools {
+export struct ToolsView {
   @State host: string = 'mirrors.cernet.edu.cn';
   @State portText: string = '443';
   @State dnsHost: string = 'mirrors.cernet.edu.cn';
@@ -50,33 +49,6 @@ struct Tools {
 
   build() {
     Column() {
-      // 顶部标题栏
-      Row({ space: 10 }) {
-        Text('←')
-          .fontSize(22)
-          .fontColor(C_PRIMARY)
-          .width(30)
-          .textAlign(TextAlign.Center)
-          .onClick(() => {
-            router.back();
-          })
-        Column() {
-          Text('网络工具')
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(C_TEXT)
-          Text('连通性 / 端口 / DNS / HTTP 诊断')
-            .fontSize(11)
-            .fontColor(C_TEXT2)
-            .margin({ top: 2 })
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 14, bottom: 8 })
-      .alignItems(VerticalAlign.Center)
-
       Scroll() {
         Column({ space: 12 }) {
           this.PingCard()
@@ -85,7 +57,7 @@ struct Tools {
           this.TipCard()
         }
         .width('100%')
-        .padding({ left: 16, right: 16, bottom: 16 })
+        .padding({ left: 16, right: 16, top: 12, bottom: 16 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Auto)
