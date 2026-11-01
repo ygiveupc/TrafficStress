@@ -47,6 +47,8 @@ const FAIL_CIRCUIT: number = 8;
  * 当成正在正常下载，表现为速度只剩几 KB/s 且成功数还在涨。
  */
 const MIN_VALID_BYTES: number = 8 * 1024;
+/** 源预检目标字节数：收满即判定可用并掐断连接 */
+const PROBE_BYTES: number = 64 * 1024;
 
 /** 判断响应体开头是否为 HTML 页面（验证页 / 错误页 / 目录页的典型特征） */
 function looksLikeHtml(head: Uint8Array): boolean {
@@ -559,46 +561,68 @@ export class StressEngine {
   }
 
   /**
-   * 源预检：正式压测前用一次 64KB 小请求验证源可用。
+   * 源预检：正式压测前用一次小请求验证源可用。
    * 返回 '' 表示可用；否则返回人话原因（连接失败 / 风控验证页 / 限流）。
    * 预检不计入压测统计，也不写入任何记录。
+   *
+   * 实现说明（重要）：不能用 request() + maxLimit 限制 64KB —— 响应体超过上限时
+   * HTTP 栈会抛 2300023（Failed to write the received data），所有正常大文件源都会
+   * 被误判不可用。这里改用 requestInStream 流式接收，收满 PROBE_BYTES 就 destroy 掐断，
+   * destroy 引发的异常按「已收满 = 可用」处理。
    */
   async probe(url: string): Promise<string> {
     const req = http.createHttp();
+    let received: number = 0;
+    let head: Uint8Array | null = null;
+    let stopped: boolean = false;
+    let lastErr: BusinessError | null = null;
     try {
+      const onData = (chunk: ArrayBuffer): void => {
+        const n: number = chunk.byteLength;
+        if (head === null && n > 0) {
+          head = new Uint8Array(chunk.slice(0, Math.min(32, n)));
+        }
+        received += n;
+        if (received >= PROBE_BYTES && !stopped) {
+          stopped = true;
+          try {
+            req.destroy();
+          } catch (err) {
+            // 掐断时 destroy 自身可能报错，忽略
+          }
+        }
+      };
+      req.on('dataReceive', onData);
       const options: http.HttpRequestOptions = {
         method: http.RequestMethod.GET,
-        expectDataType: http.HttpDataType.ARRAY_BUFFER,
         usingCache: false,
         connectTimeout: 8000,
         readTimeout: 8000,
-        maxLimit: 64 * 1024,
         header: this.buildHeaders()
       };
-      const resp = await req.request(url, options);
-      const code: number = resp.responseCode as number;
-      const body = resp.result;
-      const bytes: number = body instanceof ArrayBuffer ? body.byteLength : 0;
-      if (code >= 200 && code < 300) {
-        if (body instanceof ArrayBuffer && looksLikeHtml(new Uint8Array(body.slice(0, 32)))) {
-          return '返回网页而非文件，疑似被人机校验拦截';
-        }
-        if (bytes < MIN_VALID_BYTES) {
-          return `响应过小（${bytes} 字节），源可能已限流`;
-        }
-        return '';
-      }
-      return `HTTP ${code}`;
+      await req.requestInStream(url, options);
     } catch (err) {
-      const e = err as BusinessError;
-      return `连接失败(${e.code ?? 0}): ${e.message ?? '网络错误'}`;
+      // 收满目标字节数后主动 destroy 也会走到这里，属于预期内的「成功」
+      lastErr = err as BusinessError;
     } finally {
       try {
+        req.off('dataReceive');
         req.destroy();
       } catch (err) {
         // 忽略销毁异常
       }
     }
+    if (received >= PROBE_BYTES) {
+      return '';
+    }
+    if (head !== null && looksLikeHtml(head)) {
+      return '返回网页而非文件，疑似被人机校验拦截';
+    }
+    if (received > 0) {
+      return `响应过小（仅 ${received} 字节），源可能已限流`;
+    }
+    const e: BusinessError | null = lastErr;
+    return `连接失败(${e?.code ?? 0}): ${e?.message ?? '网络错误'}`;
   }
 
   // ---------------- 采样与推送 ----------------
