@@ -8,7 +8,7 @@
  * 结果落地到本地记录，可复制成一行文本。
  */
 
-import { promptAction } from '@kit.ArkUI';
+import { promptAction, router } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { SpeedTester } from '../service/SpeedTester';
@@ -373,6 +373,34 @@ export struct SpeedView {
 
   build() {
     Column() {
+      // 顶部标题栏
+      Row({ space: 10 }) {
+        Text('←')
+          .fontSize(20)
+          .fontColor(C_PRIMARY)
+          .width(32)
+          .height(32)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            router.back();
+          })
+        Column() {
+          Text('网络测速')
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(C_TEXT)
+          Text(`延迟 · 下载 · 上传 · 当前 ${this.netLabel}`)
+            .fontSize(11)
+            .fontColor(C_TEXT2)
+            .margin({ top: 2 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 14, bottom: 8 })
+      .alignItems(VerticalAlign.Center)
+
       Scroll() {
         Column({ space: 12 }) {
           this.GaugeCard()

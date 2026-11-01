@@ -8,7 +8,7 @@
  *  - 合规区：统计口径声明、耗电发热提示、使用限制声明、压测记录（可查看详情并复制导出）
  */
 
-import { promptAction } from '@kit.ArkUI';
+import { promptAction, router } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { StressEngine } from '../service/StressEngine';
@@ -513,11 +513,21 @@ export struct StressView {
 
   build() {
     Column() {
-      // 顶部标题栏
-      Row() {
+      // 顶部标题栏（返回 + 标题 + 运行状态）
+      Row({ space: 10 }) {
+        Text('←')
+          .fontSize(20)
+          .fontColor(C_PRIMARY)
+          .width(32)
+          .height(32)
+          .textAlign(TextAlign.Center)
+          .onClick(() => {
+            router.back();
+          })
+
         Column() {
           Text('流量压测')
-            .fontSize(24)
+            .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor(C_TEXT)
           Text(`状态：${this.stateText()} · 网络：${this.netLabel}`)
@@ -540,6 +550,7 @@ export struct StressView {
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 14, bottom: 8 })
+      .alignItems(VerticalAlign.Center)
 
       Scroll() {
         Column({ space: 12 }) {

@@ -2,7 +2,7 @@
  * 我的页签
  *
  * 集中放「看数据」和「看说明」的内容：当前网络/公网 IP、两类记录、版本与合规说明。
- * 首页只留操作与实时数据，首屏更短，压测时也不用一路往下滚。
+ * 首页只做概览，具体功能都在工具箱里，这里不重复放操作入口。
  */
 
 import { IpCard } from '../components/IpCard';
@@ -11,8 +11,8 @@ import { SpeedRecords } from '../components/SpeedRecords';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_WARN, C_DIVIDER } from '../model/Theme';
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
-const APP_NAME: string = '流量实验室';
-const APP_VERSION: string = '1.3.0';
+const APP_NAME: string = '铁锅炖';
+const APP_VERSION: string = '1.4.0';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 
 @Styles
@@ -99,10 +99,11 @@ export struct MineView {
         .fontColor(C_TEXT)
         .width('100%')
 
-      this.Line('首页 · 流量压测：自定义额度/并发/限速/时长，实时速率曲线与额度保护')
+      this.Line('首页 · 概览：当前网络与出口 IP、功能快捷入口、最近一次压测/测速结果')
+      this.Line('工具箱 · 流量压测：自定义额度/并发/限速/时长，实时速率曲线与额度保护')
       this.Line('工具箱 · 网络测速：延迟 / 下载 / 上传三段式，给出宽带档位建议')
       this.Line('工具箱 · 网络诊断：连通性、端口、DNS、HTTP 探测')
-      this.Line('我的 · 网络信息：当前出口 IP 与运营商，切换网络时自动刷新')
+      this.Line('我的 · 记录：压测与测速历史，可查看详情并复制导出')
 
       Divider().color(C_DIVIDER).strokeWidth(0.5)
 

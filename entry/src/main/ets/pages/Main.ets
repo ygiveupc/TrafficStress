@@ -2,18 +2,18 @@
  * 应用主框架
  *
  * 底部三个一级页签：
- *   首页   —— 流量压测（参数 / 实时监控 / 开始停止）
- *   工具箱 —— 网络测速 + 网络诊断
- *   我的   —— 当前网络与公网 IP、两类记录、关于与合规
+ *   首页   —— 概览：网络状态与公网 IP、功能快捷入口、最近一次压测/测速结果
+ *   工具箱 —— 功能宫格：流量压测 / 网络测速 / 网络诊断，点进去是独立页面
+ *   我的   —— 两类记录、关于与合规
  *
- * 用 Tabs 而不是路由跳转：页签切换不重建页面栈，压测任务与实时数据不会因为
- * 去看一眼记录就被打断；Tabs 的 TabContent 也只在首次进入时创建。
+ * 用 Tabs 而不是路由跳转：页签之间切换不重建页面栈；
+ * 具体功能页走 router 压栈，返回即回到工具箱，页签状态不受影响。
  */
 
-import { StressView } from './Index';
+import { HomeView } from './Home';
 import { ToolboxView } from './Toolbox';
 import { MineView } from './Mine';
-import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY } from '../model/Theme';
+import { C_BG, C_CARD, C_TEXT2, C_PRIMARY } from '../model/Theme';
 
 @Entry
 @Component
@@ -23,7 +23,7 @@ struct Main {
   build() {
     Tabs({ barPosition: BarPosition.End, index: this.current }) {
       TabContent() {
-        StressView()
+        HomeView()
       }
       .tabBar(this.TabHome())
 
