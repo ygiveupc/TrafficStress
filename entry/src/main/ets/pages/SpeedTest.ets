@@ -23,7 +23,6 @@ import {
   bpsToMbps,
   fmtMbps,
   mbpsToMBs,
-  phaseText,
   gradeText,
   gradeAdvice,
   resultSummary
@@ -31,6 +30,7 @@ import {
 import { formatBytes, formatRecordTime } from '../model/StressTypes';
 import { SPEED_SOURCES as SPEED_PRESETS, SourceOption } from '../model/Sources';
 import { SourceStore, CustomSource } from '../service/SourceStore';
+import { SpeedGauge } from '../components/SpeedGauge';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_WARN, C_WARN_BG, C_DANGER, C_OK, C_DIVIDER }
   from '../model/Theme';
 
@@ -319,39 +319,42 @@ export struct SpeedView {
 
   // ================= 展示换算 =================
 
-  /** 大号数字：测速中显示实时速率，结束后定格在下载结果 */
-  private bigValue(): string {
+  /** 仪表盘读数：测速中跟随实时速率，结束后定格在下载结果 */
+  private gaugeMbps(): number {
     if (this.phase === SpeedPhase.DONE) {
-      return fmtMbps(this.rDown);
+      return this.rDown > 0 ? this.rDown : 0;
     }
-    if (this.phase === SpeedPhase.DOWNLOAD || this.phase === SpeedPhase.UPLOAD) {
-      return fmtMbps(bpsToMbps(this.liveBps));
-    }
-    return '0.0';
+    return bpsToMbps(this.liveBps);
   }
 
-  private bigColor(): string {
+  private chipLabel(p: SpeedPhase): string {
+    if (p === SpeedPhase.LATENCY) {
+      return this.latencyMs > 0 ? `延迟 ${this.latencyMs}ms` : '延迟';
+    }
+    if (p === SpeedPhase.DOWNLOAD) {
+      return '下载';
+    }
+    return '上传';
+  }
+
+  private chipFg(p: SpeedPhase): string {
     if (this.phase === SpeedPhase.DONE) {
       return C_OK;
     }
-    if (this.phase === SpeedPhase.IDLE) {
-      return C_TEXT2;
+    return this.phase === p ? '#FFFFFF' : C_TEXT2;
+  }
+
+  private chipBg(p: SpeedPhase): string {
+    if (this.phase === SpeedPhase.DONE) {
+      return '#140EA96E';
     }
-    return C_PRIMARY;
-  }
-
-  private phaseColor(p: SpeedPhase): string {
-    return this.phase === p ? C_PRIMARY : C_TEXT2;
-  }
-
-  private phaseBg(p: SpeedPhase): string {
-    return this.phase === p ? C_PRIMARY_BG : '#0F000000';
+    return this.phase === p ? C_PRIMARY : '#0A000000';
   }
 
   private barHeight(v: number): number {
     const maxV: number = Math.max(this.peakBps, 128 * 1024);
-    const h: number = v * 44 / maxV;
-    return Math.max(3, Math.min(44, h));
+    const h: number = v * 34 / maxV;
+    return Math.max(3, Math.min(34, h));
   }
 
   private downMBs(): string {
@@ -400,55 +403,18 @@ export struct SpeedView {
   @Builder
   GaugeCard() {
     Column({ space: 14 }) {
-      // 环形进度 + 中心读数
-      Stack() {
-        Progress({ value: this.progress, total: 100, type: ProgressType.Ring })
-          .width(188)
-          .height(188)
-          .color(this.phase === SpeedPhase.DONE ? C_OK : C_PRIMARY)
-          .backgroundColor('#140A59F7')
-          .style({ strokeWidth: 13 })
+      // 指针式仪表盘：刻度 + 指针 + 中心读数
+      SpeedGauge({
+        value: this.gaugeMbps(),
+        peak: bpsToMbps(this.peakBps),
+        phase: this.phase
+      })
 
-        Column({ space: 0 }) {
-          Text(this.bigValue())
-            .fontSize(46)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.bigColor())
-            .maxLines(1)
-          Text(this.phase === SpeedPhase.LATENCY ? '' : 'Mbps')
-            .fontSize(12)
-            .fontColor(C_TEXT2)
-            .margin({ top: -2 })
-          Text(phaseText(this.phase))
-            .fontSize(11)
-            .fontColor(C_PRIMARY)
-            .margin({ top: 6 })
-        }
-        .alignItems(HorizontalAlign.Center)
-      }
-      .width('100%')
-      .height(196)
-
-      // 阶段指示
-      Row({ space: 8 }) {
-        Text(this.latencyChipText())
-          .fontSize(11)
-          .fontColor(this.phaseColor(SpeedPhase.LATENCY))
-          .backgroundColor(this.phaseBg(SpeedPhase.LATENCY))
-          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(999)
-        Text('下载')
-          .fontSize(11)
-          .fontColor(this.phaseColor(SpeedPhase.DOWNLOAD))
-          .backgroundColor(this.phaseBg(SpeedPhase.DOWNLOAD))
-          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(999)
-        Text('上传')
-          .fontSize(11)
-          .fontColor(this.phaseColor(SpeedPhase.UPLOAD))
-          .backgroundColor(this.phaseBg(SpeedPhase.UPLOAD))
-          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-          .borderRadius(999)
+      // 阶段指示 + 已用流量
+      Row({ space: 6 }) {
+        this.PhaseChip(SpeedPhase.LATENCY)
+        this.PhaseChip(SpeedPhase.DOWNLOAD)
+        this.PhaseChip(SpeedPhase.UPLOAD)
         Blank()
         Text(`已用 ${formatBytes(this.usedBytes)}`)
           .fontSize(10)
@@ -456,6 +422,14 @@ export struct SpeedView {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
+
+      // 三段总进度（全程约 11 秒）
+      Progress({ value: this.progress, total: 100, type: ProgressType.Linear })
+        .width('100%')
+        .height(3)
+        .color(this.phase === SpeedPhase.DONE ? C_OK : C_PRIMARY)
+        .backgroundColor('#140A59F7')
+        .style({ strokeWidth: 3, enableSmoothEffect: true })
 
       // 实时曲线
       Row({ space: 2 }) {
@@ -468,7 +442,7 @@ export struct SpeedView {
         }, (v: number, i: number) => `${i}_${v}_${this.bars.length}`)
       }
       .width('100%')
-      .height(44)
+      .height(34)
       .justifyContent(FlexAlign.End)
       .alignItems(VerticalAlign.Bottom)
 
@@ -504,11 +478,14 @@ export struct SpeedView {
     .cardStyle()
   }
 
-  private latencyChipText(): string {
-    if (this.latencyMs > 0) {
-      return `延迟 ${this.latencyMs}ms`;
-    }
-    return '延迟';
+  @Builder
+  PhaseChip(p: SpeedPhase) {
+    Text(this.chipLabel(p))
+      .fontSize(11)
+      .fontColor(this.chipFg(p))
+      .backgroundColor(this.chipBg(p))
+      .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+      .borderRadius(999)
   }
 
   // ---- 测速源 ----
