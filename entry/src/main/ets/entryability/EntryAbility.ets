@@ -16,7 +16,8 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    windowStage.loadContent('pages/Index', (err) => {
+    // 入口是三页签主框架（首页 / 工具箱 / 我的），压测/测速等内容都在 Main 里挂载
+    windowStage.loadContent('pages/Main', (err) => {
       if (err.code) {
         hilog.error(DOMAIN, TAG, 'Failed to load content. Cause: %{public}s', JSON.stringify(err));
         return;
