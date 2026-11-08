@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "压测 · 测速 · 网络诊断工具集"
+      "value": "压测 · 测速 · 诊断 · 网络信号"
     },
     {
       "name": "EntryAbility_desc",
@@ -15,6 +15,10 @@
     {
       "name": "reason_network_info",
       "value": "用于识别当前是 Wi-Fi 还是移动数据，切换网络时提示并保护流量"
+    },
+    {
+      "name": "reason_wifi_info",
+      "value": "用于展示当前 Wi-Fi 的 SSID、信号强度、频段与实际协商速率"
     }
   ]
 }

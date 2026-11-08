@@ -94,7 +94,7 @@ export struct HomeView {
           IpCard()
 
           // 快捷入口（图标与工具箱共用 model/Tools.ets 的同一份定义）
-          Row({ space: 10 }) {
+          Row({ space: 8 }) {
             ForEach(HOME_ENTRIES, (t: ToolEntry) => {
               this.QuickEntry(t)
             }, (t: ToolEntry) => t.route)
@@ -131,35 +131,36 @@ export struct HomeView {
 
   @Builder
   QuickEntry(t: ToolEntry) {
-    Column({ space: 8 }) {
+    Column({ space: 7 }) {
       Stack({ alignContent: Alignment.Center }) {
         Column()
-          .width(44)
-          .height(44)
-          .borderRadius(14)
+          .width(40)
+          .height(40)
+          .borderRadius(13)
           .backgroundColor(t.bg)
         Path()
-          .width(24)
-          .height(24)
           .commands(t.icon)
           .stroke(t.color)
-          .strokeWidth(2.2)
+          .strokeWidth(2.9)
           .strokeLineCap(LineCapStyle.Round)
           .strokeLineJoin(LineJoinStyle.Round)
           .fill('#00000000')
+          .width(32)
+          .height(32)          // 线稿 24 视口、图形重心在 (12,12)，以中心放大 1.75 倍后正对色块中央
+          .scale({ x: 1.75, y: 1.75 })
       }
-      .width(44)
-      .height(44)
+      .width(40)
+      .height(40)
 
       Text(t.short)
-        .fontSize(13)
+        .fontSize(12)
         .fontWeight(FontWeight.Medium)
         .fontColor(C_TEXT)
     }
     .layoutWeight(1)
-    .padding({ top: 14, bottom: 14 })
+    .padding({ top: 12, bottom: 12 })
     .backgroundColor(C_CARD)
-    .borderRadius(16)
+    .borderRadius(15)
     .alignItems(HorizontalAlign.Center)
     .onClick(() => {
       this.go(t.route);

@@ -28,7 +28,7 @@ import {
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
 const APP_NAME: string = '铁锅炖';
-const APP_VERSION: string = '1.5.0';
+const APP_VERSION: string = '1.6.0';
 const APP_SLOGAN: string = '一口锅，炖着各种网络小工具';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 
@@ -225,15 +225,14 @@ export struct MineView {
               .borderRadius(12)
               .backgroundColor(t.bg)
             Path()
-              .width(24)
-              .height(24)
               .commands(t.icon)
               .stroke(t.color)
-              .strokeWidth(2.2)
+              .strokeWidth(2.9)
               .strokeLineCap(LineCapStyle.Round)
               .strokeLineJoin(LineJoinStyle.Round)
               .fill('#00000000')
-          }
+              .width(32)
+              .height(32)          }
           .width(36)
           .height(36)
 

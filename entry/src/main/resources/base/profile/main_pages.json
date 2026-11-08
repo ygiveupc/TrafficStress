@@ -3,6 +3,7 @@
     "pages/Main",
     "pages/StressPage",
     "pages/SpeedPage",
-    "pages/DiagPage"
+    "pages/DiagPage",
+    "pages/SignalPage"
   ]
 }

@@ -38,7 +38,10 @@ if ($Stop) {
 # 找模拟器设备（排除 COM 串口）
 function Get-EmulatorTarget {
   $out = & $hdc list targets 2>$null
-  $out | Where-Object { $_ -match '\S' -and $_ -notmatch '^COM\d' } | Select-Object -First 1
+  # 无设备时 hdc 打印 [Empty]（带方括号），串口设备（COM1…）也不是模拟器，都要排除
+  $out | Where-Object {
+    $_ -match '\S' -and $_ -notmatch '^COM\d' -and $_ -notmatch 'Empty'
+  } | Select-Object -First 1
 }
 
 $existing = Get-EmulatorTarget

@@ -70,22 +70,21 @@ export struct ToolboxView {
       Row() {
         Stack({ alignContent: Alignment.Center }) {
           Column()
-            .width(44)
-            .height(44)
-            .borderRadius(14)
+            .width(40)
+            .height(40)
+            .borderRadius(13)
             .backgroundColor(t.bg)
           Path()
-            .width(24)
-            .height(24)
             .commands(t.icon)
             .stroke(t.color)
-            .strokeWidth(2.2)
+            .strokeWidth(2.9)
             .strokeLineCap(LineCapStyle.Round)
             .strokeLineJoin(LineJoinStyle.Round)
             .fill('#00000000')
-        }
-        .width(44)
-        .height(44)
+            .width(32)
+            .height(32)        }
+        .width(40)
+        .height(40)
 
         Blank()
 
@@ -129,16 +128,16 @@ export struct ToolboxView {
       Row() {
         Stack({ alignContent: Alignment.Center }) {
           Column()
-            .width(44)
-            .height(44)
-            .borderRadius(14)
+            .width(40)
+            .height(40)
+            .borderRadius(13)
             .backgroundColor('#F2F4F7')
           Text('+')
             .fontSize(22)
             .fontColor('#B4BECC')
         }
-        .width(44)
-        .height(44)
+        .width(40)
+        .height(40)
 
         Blank()
       }
