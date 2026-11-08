@@ -105,9 +105,17 @@ export struct StressView {
 
   // -------- 自定义源（可保存复用） --------
   @State customList: CustomSource[] = [];
+  /**
+   * 参数卡是否收起。
+   * 开始压测后参数已经生效，把整块参数卡收成一行摘要，
+   * 监控卡（实时网速）直接顶到首屏，省掉用户「先往下滑才看得到速度」的一步。
+   */
+  @State paramCollapsed: boolean = false;
 
   private engine: StressEngine = StressEngine.shared();
   private watcher: NetWatcher = new NetWatcher();
+  /** 用于开始压测后把滚动位置拉回顶部 */
+  private scroller: Scroller = new Scroller();
 
   aboutToAppear(): void {
     const ctx: common.UIAbilityContext = getContext(this) as common.UIAbilityContext;
@@ -484,7 +492,10 @@ export struct StressView {
       durationMs: DURATION_OPTIONS[this.durationIndex] * 1000
     };
     this.history = [];
+    // 跑起来之后参数就定下来了：收起参数卡，让实时监控直接铺到首屏
+    this.paramCollapsed = true;
     this.engine.start(cfg);
+    this.scroller.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 200 } });
     promptAction.showToast({ message: '压测已开始', duration: 1500 });
   }
 
@@ -552,9 +563,13 @@ export struct StressView {
       .padding({ left: 16, right: 16, top: 14, bottom: 8 })
       .alignItems(VerticalAlign.Center)
 
-      Scroll() {
+      Scroll(this.scroller) {
         Column({ space: 12 }) {
-          this.ParamCard()
+          if (this.paramCollapsed) {
+            this.ParamSummary()
+          } else {
+            this.ParamCard()
+          }
           this.MonitorCard()
           this.NoticeCard()
         }
@@ -573,15 +588,68 @@ export struct StressView {
     .backgroundColor(C_BG)
   }
 
+  // ---- 参数摘要（压测进行中替代整块参数卡，一点即展开） ----
+
+  private paramSummarySub(): string {
+    const limit: string = this.limitEnabled ? `限速 ${formatSpeed(this.limitKBps * 1024)}` : '不限速';
+    return `${limit} · ${DURATION_LABELS[this.durationIndex]} · ${this.currentSourceName()}`;
+  }
+
+  @Builder
+  ParamSummary() {
+    Row({ space: 10 }) {
+      Column({ space: 3 }) {
+        Text(`${this.parseQuotaMB()} MB 额度 · ${this.threads} 并发`)
+          .fontSize(14)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_TEXT)
+        Text(this.paramSummarySub())
+          .fontSize(11)
+          .fontColor(C_TEXT2)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Text('改参数')
+        .fontSize(12)
+        .fontColor(C_PRIMARY)
+        .backgroundColor(C_PRIMARY_BG)
+        .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+        .borderRadius(999)
+        .onClick(() => {
+          this.paramCollapsed = false;
+        })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+    .backgroundColor(C_CARD)
+    .borderRadius(16)
+    .alignItems(VerticalAlign.Center)
+  }
+
   // ---- 参数卡 ----
 
   @Builder
   ParamCard() {
     Column({ space: 14 }) {
-      Text('参数设置')
-        .fontSize(16)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(C_TEXT)
+      Row() {
+        Text('参数设置')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_TEXT)
+          .layoutWeight(1)
+        Text('收起')
+          .fontSize(12)
+          .fontColor(C_TEXT2)
+          .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+          .onClick(() => {
+            this.paramCollapsed = true;
+          })
+      }
+      .width('100%')
 
       // 目标流量
       Column({ space: 8 }) {

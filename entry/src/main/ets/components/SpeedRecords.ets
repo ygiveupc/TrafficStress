@@ -13,6 +13,8 @@ import { C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_DANGER } from '../model/Theme';
 
 @Component
 export struct SpeedRecords {
+  /** 嵌入模式：只出列表，卡片壳与标题交给父容器 */
+  @Prop embedded: boolean = false;
   @State list: SpeedResult[] = [];
 
   aboutToAppear(): void {
@@ -46,22 +48,24 @@ export struct SpeedRecords {
 
   build() {
     Column({ space: 10 }) {
-      Row() {
-        Text('测速记录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_TEXT)
-          .layoutWeight(1)
-        if (this.list.length > 0) {
-          Text('清空')
-            .fontSize(13)
-            .fontColor(C_DANGER)
-            .onClick(() => {
-              this.clearAll();
-            })
+      if (!this.embedded) {
+        Row() {
+          Text('测速记录')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(C_TEXT)
+            .layoutWeight(1)
+          if (this.list.length > 0) {
+            Text('清空')
+              .fontSize(13)
+              .fontColor(C_DANGER)
+              .onClick(() => {
+                this.clearAll();
+              })
+          }
         }
+        .width('100%')
       }
-      .width('100%')
 
       if (this.list.length === 0) {
         Text('暂无记录，到「工具箱 · 测速」跑一次')
@@ -105,9 +109,9 @@ export struct SpeedRecords {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .backgroundColor(C_CARD)
-    .borderRadius(16)
-    .padding(16)
+    .backgroundColor(this.embedded ? '#00000000' : C_CARD)
+    .borderRadius(this.embedded ? 0 : 16)
+    .padding(this.embedded ? 0 : 16)
     .onVisibleAreaChange([0.0, 0.01], (isVisible: boolean, ratio: number) => {
       // 页签切回来时刷新：首页完成的压测/测速不会自动通知到这里
       if (isVisible && ratio > 0) {

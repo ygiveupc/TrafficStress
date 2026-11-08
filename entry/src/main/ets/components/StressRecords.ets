@@ -21,6 +21,11 @@ import { C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_DANGER, C_OK } from '../model/The
 
 @Component
 export struct StressRecords {
+  /**
+   * 嵌入模式：只出列表，不要自己的卡片壳和标题。
+   * 「我的」页把两类记录放进同一张「使用记录」卡里分段切换时用。
+   */
+  @Prop embedded: boolean = false;
   @State records: StressRecord[] = [];
 
   aboutToAppear(): void {
@@ -105,22 +110,24 @@ export struct StressRecords {
 
   build() {
     Column({ space: 10 }) {
-      Row() {
-        Text('压测记录')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(C_TEXT)
-          .layoutWeight(1)
-        if (this.records.length > 0) {
-          Text('清空')
-            .fontSize(13)
-            .fontColor(C_DANGER)
-            .onClick(() => {
-              this.clearAll();
-            })
+      if (!this.embedded) {
+        Row() {
+          Text('压测记录')
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(C_TEXT)
+            .layoutWeight(1)
+          if (this.records.length > 0) {
+            Text('清空')
+              .fontSize(13)
+              .fontColor(C_DANGER)
+              .onClick(() => {
+                this.clearAll();
+              })
+          }
         }
+        .width('100%')
       }
-      .width('100%')
 
       if (this.records.length === 0) {
         Text('暂无记录，完成一次压测后自动保存')
@@ -167,9 +174,9 @@ export struct StressRecords {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .backgroundColor(C_CARD)
-    .borderRadius(16)
-    .padding(16)
+    .backgroundColor(this.embedded ? '#00000000' : C_CARD)
+    .borderRadius(this.embedded ? 0 : 16)
+    .padding(this.embedded ? 0 : 16)
     .onVisibleAreaChange([0.0, 0.01], (isVisible: boolean, ratio: number) => {
       // 页签切回来时刷新：首页完成的压测/测速不会自动通知到这里
       if (isVisible && ratio > 0) {

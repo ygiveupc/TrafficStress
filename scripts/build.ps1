@@ -1,4 +1,4 @@
-# 一键构建 HAP（含签名）
+﻿# 一键构建 HAP（含签名）
 #
 # 用法：
 #   .\scripts\build.ps1              # debug 构建

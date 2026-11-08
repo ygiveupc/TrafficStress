@@ -1,4 +1,4 @@
-# 启动 HarmonyOS 模拟器并部署应用
+﻿# 启动 HarmonyOS 模拟器并部署应用
 #
 # 用法：
 #   .\scripts\run-emulator.ps1                 # 启动模拟器 + 安装 + 启动应用

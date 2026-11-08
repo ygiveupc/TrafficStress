@@ -24,6 +24,7 @@ import {
   stopReasonText
 } from '../model/StressTypes';
 import { SpeedResult, fmtMbps, gradeText } from '../model/SpeedTypes';
+import { HOME_ENTRIES, ToolEntry } from '../model/Tools';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_DIVIDER, C_WARN }
   from '../model/Theme';
 
@@ -92,14 +93,11 @@ export struct HomeView {
         Column({ space: 12 }) {
           IpCard()
 
-          // 快捷入口
+          // 快捷入口（图标与工具箱共用 model/Tools.ets 的同一份定义）
           Row({ space: 10 }) {
-            this.QuickEntry('pages/StressPage', '压测',
-              'M7 20 L7 4 M4 7 L7 4 L10 7 M17 4 L17 20 M14 17 L17 20 L20 17', '#E6820C', '#FFF4E5')
-            this.QuickEntry('pages/SpeedPage', '测速',
-              'M4 16 A8 8 0 0 1 20 16 M12 16 L16.5 9.5', '#0A59F7', '#EDF3FF')
-            this.QuickEntry('pages/DiagPage', '诊断',
-              'M2 12 L6.5 12 L9 6.5 L13 17.5 L15.5 12 L22 12', '#0EA96E', '#E7F7EF')
+            ForEach(HOME_ENTRIES, (t: ToolEntry) => {
+              this.QuickEntry(t)
+            }, (t: ToolEntry) => t.route)
           }
           .width('100%')
 
@@ -132,38 +130,39 @@ export struct HomeView {
   }
 
   @Builder
-  QuickEntry(route: string, label: string, icon: string, color: string, bg: string) {
-    Column({ space: 7 }) {
+  QuickEntry(t: ToolEntry) {
+    Column({ space: 8 }) {
       Stack({ alignContent: Alignment.Center }) {
         Column()
-          .width(40)
-          .height(40)
-          .borderRadius(12)
-          .backgroundColor(bg)
+          .width(44)
+          .height(44)
+          .borderRadius(14)
+          .backgroundColor(t.bg)
         Path()
-          .width(23)
-          .height(23)
-          .commands(icon)
-          .stroke(color)
-          .strokeWidth(2)
+          .width(24)
+          .height(24)
+          .commands(t.icon)
+          .stroke(t.color)
+          .strokeWidth(2.2)
           .strokeLineCap(LineCapStyle.Round)
           .strokeLineJoin(LineJoinStyle.Round)
           .fill('#00000000')
       }
-      .width(40)
-      .height(40)
+      .width(44)
+      .height(44)
 
-      Text(label)
-        .fontSize(12)
+      Text(t.short)
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
         .fontColor(C_TEXT)
     }
     .layoutWeight(1)
-    .padding({ top: 12, bottom: 12 })
+    .padding({ top: 14, bottom: 14 })
     .backgroundColor(C_CARD)
-    .borderRadius(14)
+    .borderRadius(16)
     .alignItems(HorizontalAlign.Center)
     .onClick(() => {
-      this.go(route);
+      this.go(t.route);
     })
   }
 
