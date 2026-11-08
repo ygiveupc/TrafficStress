@@ -41,24 +41,36 @@ export class NetTools {
   /**
    * TCP 建连探测（telnet 等价能力）。
    * 能连上说明：DNS 正常、路由可达、目标端口开放、未被防火墙拦截。
+   *
+   * 实测坑（API 26 模拟器）：connect 带 timeout 参数会在握手进行中直接抛
+   * 2301115 (EINPROGRESS)，所以这里不带 timeout，而是自己拿 connect 的
+   * Promise 和一个延时 Promise 竞速，超时就按失败处理并关闭 socket。
    */
   static async tcpProbe(host: string, port: number, timeoutMs: number = 5000): Promise<TcpProbeResult> {
     const tcp: socket.TCPSocket = socket.constructTCPSocketInstance();
     const t0: number = Date.now();
     try {
+      // 部分版本要求 connect 前先 bind（0.0.0.0:0 由系统随机分配）
+      await tcp.bind({ address: '0.0.0.0', port: 0, family: 1 } as socket.NetAddress);
       const options: socket.TCPConnectOptions = {
         address: {
           address: host,
           port: port,
           family: 1
-        },
-        timeout: timeoutMs
+        }
       };
-      await tcp.connect(options);
+      const conn: Promise<void> = tcp.connect(options);
+      await Promise.race([
+        conn,
+        delay(timeoutMs).then((): void => {
+          throw new Error(`超时（${timeoutMs}ms 内未完成握手）`);
+        })
+      ]);
       return { ok: true, ms: Date.now() - t0, err: '' };
     } catch (err) {
       const e = err as BusinessError;
-      return { ok: false, ms: Date.now() - t0, err: `${e.code ?? 0}: ${e.message ?? '连接失败'}` };
+      const msg: string = e.message !== undefined && e.message !== '' ? e.message : '连接失败';
+      return { ok: false, ms: Date.now() - t0, err: `${e.code ?? 0}: ${msg}` };
     } finally {
       try {
         tcp.close();

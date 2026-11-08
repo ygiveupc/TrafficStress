@@ -58,6 +58,29 @@ export const ICON_SIGNAL: string =
   'M36.7 39.91 A21.33 21.33 0 0 1 59.3 39.91 ' +
   'M47.2 58 L48.8 58';
 
+/**
+ * 网络电台：中心一点 + 左右各两道音波弧。
+ * 显示圆心 (16,16)，弧半径 10.5 / 15.5，张角 ±50°
+ * （cos50°=0.6428、sin50°=0.766 手算端点）；
+ * 左弧 sweep 0 向左鼓、右弧 sweep 1 向右鼓，左右对称。
+ * 坐标同样按 +32 偏移。
+ */
+export const ICON_RADIO: string =
+  'M47.1 48 L48.9 48 ' +
+  'M41.25 39.96 A10.5 10.5 0 0 0 41.25 56.04 ' +
+  'M38.04 36.13 A15.5 15.5 0 0 0 38.04 59.87 ' +
+  'M54.75 39.96 A10.5 10.5 0 0 1 54.75 56.04 ' +
+  'M57.96 36.13 A15.5 15.5 0 0 1 57.96 59.87';
+
+/**
+ * 局域网扫描：3×3 点阵 = 网里的一堆设备。
+ * 点用长度 1 的短线段 + 圆头线帽画成，间距 11（显示 x/y 5/16/27），坐标 +32。
+ */
+export const ICON_LAN: string =
+  'M37 37 L38 37 M48 37 L49 37 M59 37 L60 37 ' +
+  'M37 48 L38 48 M48 48 L49 48 M59 48 L60 48 ' +
+  'M37 59 L38 59 M48 59 L49 59 M59 59 L60 59';
+
 function makeTool(name: string, short: string, desc: string, route: string,
   icon: string, color: string, bg: string): ToolEntry {
   const t: ToolEntry = new ToolEntry();
@@ -79,7 +102,11 @@ export const TOOLS: ToolEntry[] = [
   makeTool('网络诊断', '诊断', 'TCP Ping / 端口 / DNS / HTTP 探测',
     'pages/DiagPage', ICON_DIAG, '#0EA96E', '#E7F7EF'),
   makeTool('网络信号', '信号', 'Wi-Fi / 移动网络的信号强度与链路详情',
-    'pages/SignalPage', ICON_SIGNAL, '#7B5CFA', '#F1EDFF')
+    'pages/SignalPage', ICON_SIGNAL, '#7B5CFA', '#F1EDFF'),
+  makeTool('网络电台', '电台', '收听流媒体电台，也能自己贴地址',
+    'pages/RadioPage', ICON_RADIO, '#D6408A', '#FDEBF4'),
+  makeTool('局域网扫描', '内网', '扫当前网段，看局域网里都有谁在线',
+    'pages/LanPage', ICON_LAN, '#0E8FA9', '#E4F5F8')
 ];
 
 /** 首页放前四个常用入口，再多就挤了；完整清单在工具箱 */

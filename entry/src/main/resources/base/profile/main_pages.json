@@ -4,6 +4,8 @@
     "pages/StressPage",
     "pages/SpeedPage",
     "pages/DiagPage",
-    "pages/SignalPage"
+    "pages/SignalPage",
+    "pages/RadioPage",
+    "pages/LanPage"
   ]
 }
