@@ -28,7 +28,7 @@ import {
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
 const APP_NAME: string = '铁锅炖';
-const APP_VERSION: string = '1.8.0';
+const APP_VERSION: string = '1.9.0';
 const APP_SLOGAN: string = '一口锅，炖着各种网络小工具';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 

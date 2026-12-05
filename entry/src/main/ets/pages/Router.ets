@@ -13,8 +13,9 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { RouterMonitor, RouterStatus, RouterEvent, RouterStore } from '../service/RouterMonitor';
 import { RouterPortState } from '../service/RouterMonitor';
+import { RouterInfo, RouterDetail, RouterIdentity, RouterPortFull } from '../service/RouterInfo';
 import { LanScan, LanNet } from '../service/LanScan';
-import { InfoRow } from '../components/SignalParts';
+import { InfoRow, SignalBars } from '../components/SignalParts';
 import {
   C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_OK, C_WARN, C_WARN_BG, C_DANGER, C_DIVIDER
 } from '../model/Theme';
@@ -52,6 +53,9 @@ export struct RouterView {
   @State pulse: boolean = false;
   @State loading: boolean = true;
   @State errText: string = '';
+  /** 路由器深度信息（Wi-Fi 链路 / 设备指纹 / 扩展端口 / 公网出口） */
+  @State detail: RouterDetail = new RouterDetail();
+  @State detailLoading: boolean = true;
 
   private sampleTimer: number = -1;
   private pulseTimer: number = -1;
@@ -102,6 +106,22 @@ export struct RouterView {
       this.net = n;
       this.loading = false;
       this.start();
+      this.loadDetail();
+    });
+  }
+
+  /** 深度采集：Wi-Fi 链路 / 设备指纹 / 扩展端口 / 公网出口，慢，进页面与手动刷新时各一次 */
+  private loadDetail(): void {
+    if (this.net === null) {
+      return;
+    }
+    this.detailLoading = true;
+    const net: LanNet = this.net;
+    RouterInfo.collect(net, true).then((d: RouterDetail) => {
+      this.detail = d;
+      this.detailLoading = false;
+    }).catch((err: BusinessError) => {
+      this.detailLoading = false;
     });
   }
 
@@ -193,6 +213,16 @@ export struct RouterView {
   }
 
   // ---------------- 取值辅助 ----------------
+
+  private openPortCount(): number {
+    let n: number = 0;
+    for (let i = 0; i < this.detail.ports.length; i++) {
+      if (this.detail.ports[i].open) {
+        n++;
+      }
+    }
+    return n;
+  }
 
   private scoreColor(): string {
     if (this.status.score >= 90) {
@@ -322,11 +352,19 @@ export struct RouterView {
 
           this.HeroCard()
 
+          this.IdentityCard()
+
           this.ControlCard()
 
           this.ChartCard()
 
           this.StatCard()
+
+          this.WifiLinkCard()
+
+          this.DeepPortsCard()
+
+          this.PublicCard()
 
           this.PortsCard()
 
@@ -468,6 +506,217 @@ export struct RouterView {
     .heroStyle()
   }
 
+  // ---- 设备身份（管理页指纹） ----
+
+  @Builder
+  IdentityCard() {
+    Column({ space: 10 }) {
+      Row() {
+        Text('设备身份')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_TEXT)
+        Blank()
+        Text(this.detailLoading ? '读取中…' : '管理页指纹')
+          .fontSize(11)
+          .fontColor(C_TEXT2)
+      }
+      .width('100%')
+
+      if (this.detailLoading) {
+        Text('正在读网关管理页、探测服务端口…')
+          .fontSize(12)
+          .fontColor(C_TEXT2)
+          .width('100%')
+          .padding({ top: 4, bottom: 4 })
+      } else {
+        Row({ space: 12 }) {
+          Column() {
+            Text(this.detail.identity.brand !== '' ? this.detail.identity.brand : '未知品牌')
+              .fontSize(17)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.detail.identity.brand !== '' ? C_PRIMARY : C_TEXT2)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          if (this.detail.identity.brand !== '') {
+            Text('已识别')
+              .fontSize(10)
+              .fontColor(C_OK)
+              .backgroundColor('#E7F7EF')
+              .borderRadius(999)
+              .padding({ left: 9, right: 9, top: 3, bottom: 3 })
+          }
+        }
+        .width('100%')
+
+        if (this.detail.identity.title !== '') {
+          InfoRow({ label: '页面标题', value: this.detail.identity.title })
+        }
+        if (this.detail.identity.server !== '') {
+          InfoRow({ label: 'Server 头', value: this.detail.identity.server })
+        }
+        InfoRow({
+          label: '管理页响应',
+          value: this.detail.identity.code > 0 ? `HTTP ${this.detail.identity.code}` : '—',
+          last: true
+        })
+        Text(this.detail.identity.note)
+          .fontSize(11)
+          .fontColor(C_TEXT2)
+          .lineHeight(16)
+          .width('100%')
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .cardStyle()
+  }
+
+  // ---- Wi-Fi 链路（连的是哪个路由器、信道、速率、信号） ----
+
+  @Builder
+  WifiLinkCard() {
+    Column({ space: 8 }) {
+      Row() {
+        Text('Wi-Fi 链路')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_TEXT)
+        Blank()
+        if (this.detail.snap.wifi !== null) {
+          SignalBars({ level: this.detail.snap.wifi.level, color: C_PRIMARY })
+        }
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.detailLoading) {
+        Text('读取中…').fontSize(12).fontColor(C_TEXT2).width('100%')
+      } else if (this.detail.snap.wifi !== null) {
+        InfoRow({ label: '网络名 SSID', value: this.detail.snap.wifi.ssid })
+        InfoRow({ label: '路由器 MAC', value: this.detail.snap.wifi.bssid })
+        InfoRow({
+          label: '频段 / 信道',
+          value: `${this.detail.snap.wifi.band} · 信道 ${this.detail.snap.wifi.channel} · ${this.detail.snap.wifi.width}`
+        })
+        InfoRow({
+          label: 'Wi-Fi 标准',
+          value: this.detail.snap.wifi.standard !== '' ? this.detail.snap.wifi.standard : '—'
+        })
+        InfoRow({
+          label: '协商速率',
+          value: `↓ ${this.detail.snap.wifi.rxLinkSpeed} / ↑ ${this.detail.snap.wifi.linkSpeed} Mbps`
+        })
+        InfoRow({
+          label: '信号强度',
+          value: `${this.detail.snap.wifi.rssi} dBm · ${this.detail.snap.wifi.security}`
+        })
+        InfoRow({ label: '本机 IP', value: this.detail.snap.ipList.length > 0 ? this.detail.snap.ipList[0] : '—', last: true })
+      } else {
+        Text(this.detail.snap.bearer !== ''
+          ? `当前走的是${this.detail.snap.bearer}，没有 Wi-Fi 链路可读。`
+          : '未连 Wi-Fi，这一卡只在 Wi-Fi 下有数据。')
+          .fontSize(12)
+          .fontColor(C_TEXT2)
+          .lineHeight(17)
+          .width('100%')
+          .padding({ top: 4, bottom: 4 })
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .cardStyle()
+  }
+
+  // ---- 扩展端口指纹（比快采样更多服务） ----
+
+  @Builder
+  DeepPortsCard() {
+    Column({ space: 10 }) {
+      Row() {
+        Text('服务端口')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(C_TEXT)
+        Blank()
+        Text(this.detailLoading
+          ? '探测中…'
+          : `${this.openPortCount()} / ${this.detail.ports.length} 开放`)
+          .fontSize(11)
+          .fontColor(C_TEXT2)
+      }
+      .width('100%')
+
+      if (this.detailLoading) {
+        Text('并发探测 18 个常见路由服务端口…')
+          .fontSize(12)
+          .fontColor(C_TEXT2)
+          .width('100%')
+      } else {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(this.detail.ports, (p: RouterPortFull) => {
+            Row({ space: 4 }) {
+              Column()
+                .width(6)
+                .height(6)
+                .borderRadius(3)
+                .backgroundColor(p.open ? C_OK : '#33000000')
+              Text(`${p.name}`)
+                .fontSize(11)
+                .fontColor(p.open ? C_TEXT : C_TEXT2)
+            }
+            .padding({ left: 9, right: 9, top: 6, bottom: 6 })
+            .margin({ right: 6, bottom: 6 })
+            .borderRadius(8)
+            .backgroundColor(p.open ? '#E7F7EF' : '#F5F6F7')
+          }, (p: RouterPortFull) => `dp_${p.port}`)
+        }
+        .width('100%')
+
+        Text('开放组合能看出这台设备开了哪些服务（管理 / 共享 / 发现 / 存储）。')
+          .fontSize(11)
+          .fontColor(C_TEXT2)
+          .lineHeight(15)
+          .width('100%')
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .cardStyle()
+  }
+
+  // ---- 公网出口（判断宽带运营商 / 是否有 NAT） ----
+
+  @Builder
+  PublicCard() {
+    Column({ space: 0 }) {
+      this.CardTitle('公网出口')
+      if (this.detailLoading) {
+        Text('读取中…').fontSize(12).fontColor(C_TEXT2).width('100%')
+      } else if (this.detail.snap.pubOk) {
+        InfoRow({ label: '公网 IP', value: this.detail.snap.pubIp })
+        InfoRow({ label: '归属地', value: this.detail.snap.pubRegion !== '' ? this.detail.snap.pubRegion : '—' })
+        InfoRow({ label: '运营商', value: this.detail.snap.pubIsp !== '' ? this.detail.snap.pubIsp : '—' })
+        InfoRow({
+          label: '内外网',
+          value: this.detail.snap.pubIp !== '' && this.detail.snap.ipList.length > 0 &&
+                 this.detail.snap.pubIp !== this.detail.snap.ipList[0]
+            ? '经 NAT 转换（内网 → 公网）' : '—',
+          last: true
+        })
+      } else {
+        Text(this.detail.snap.pubErr !== '' ? `未查到：${this.detail.snap.pubErr}` : '未查询')
+          .fontSize(12)
+          .fontColor(C_TEXT2)
+          .width('100%')
+          .padding({ top: 4, bottom: 4 })
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .cardStyle()
+  }
+
   // ---- 监控控制 ----
 
   @Builder
@@ -488,9 +737,16 @@ export struct RouterView {
             }
           })
 
-        Text('间隔')
+        Text('刷新')
           .fontSize(12)
-          .fontColor(C_TEXT2)
+          .fontColor(this.detailLoading ? C_TEXT2 : C_PRIMARY)
+          .padding({ left: 6, right: 6, top: 6, bottom: 6 })
+          .onClick(() => {
+            if (!this.detailLoading) {
+              this.loadDetail();
+              promptAction.showToast({ message: '正在重读路由器信息…', duration: 1200 });
+            }
+          })
 
         Row({ space: 5 }) {
           ForEach([2, 3, 5] as number[], (v: number) => {
@@ -739,7 +995,17 @@ export struct RouterView {
         .fontColor(C_TEXT2)
         .lineHeight(16)
         .width('100%')
-      Text('· 能看：在不在线、回话快慢、管理页通不通、哪些服务端口开着。看不到：CPU / 内存 / 在线终端数 / WAN 速率——这些要登录路由器后台才有。')
+      Text('· 设备身份来自网关管理页的 Server 响应头与页面标题，只猜品牌不读型号细节；改成 HTTPS 或要登录的路由器会读不到，属正常。')
+        .fontSize(11)
+        .fontColor(C_TEXT2)
+        .lineHeight(16)
+        .width('100%')
+      Text('· Wi-Fi 链路读的是你连上的那台路由器（SSID / 路由器 MAC / 信道 / 协商速率 / 信号），走以太网或移动数据时这一卡为空。')
+        .fontSize(11)
+        .fontColor(C_TEXT2)
+        .lineHeight(16)
+        .width('100%')
+      Text('· 能看：在不在线、回话快慢、管理页指纹、服务端口、Wi-Fi 链路、公网出口与运营商。看不到：CPU / 内存 / 在线终端数 / WAN 速率——这些要登录路由器后台才有。')
         .fontSize(11)
         .fontColor(C_TEXT2)
         .lineHeight(16)
