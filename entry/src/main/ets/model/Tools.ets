@@ -81,6 +81,15 @@ export const ICON_LAN: string =
   'M37 48 L38 48 M48 48 L49 48 M59 48 L60 48 ' +
   'M37 59 L38 59 M48 59 L49 59 M59 59 L60 59';
 
+/**
+ * 路由器监控：一台带两根天线的路由器 + 三颗状态灯。
+ * 盒子显示 5~27 / 18~26，天线到 y=10，灯在 y=22；坐标按 +32 偏移。
+ */
+export const ICON_ROUTER: string =
+  'M37 50 L59 50 L59 58 L37 58 Z ' +
+  'M42 50 L42 42 M54 50 L54 42 ' +
+  'M40 54 L41 54 M47 54 L48 54 M54 54 L55 54';
+
 function makeTool(name: string, short: string, desc: string, route: string,
   icon: string, color: string, bg: string): ToolEntry {
   const t: ToolEntry = new ToolEntry();
@@ -106,7 +115,9 @@ export const TOOLS: ToolEntry[] = [
   makeTool('网络电台', '电台', '收听流媒体电台，也能自己贴地址',
     'pages/RadioPage', ICON_RADIO, '#D6408A', '#FDEBF4'),
   makeTool('局域网扫描', '内网', '扫当前网段，看局域网里都有谁在线',
-    'pages/LanPage', ICON_LAN, '#0E8FA9', '#E4F5F8')
+    'pages/LanPage', ICON_LAN, '#0E8FA9', '#E4F5F8'),
+  makeTool('路由器监控', '路由', '盯住网关：在线状态、延迟、健康度与事件',
+    'pages/RouterPage', ICON_ROUTER, '#0B8F7A', '#E3F6F1')
 ];
 
 /** 首页放前四个常用入口，再多就挤了；完整清单在工具箱 */

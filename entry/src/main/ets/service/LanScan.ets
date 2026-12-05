@@ -136,17 +136,32 @@ export class LanScan {
       if (ipv4 === '') {
         return null;
       }
-      // 网关（默认路由的第一条）
+      // 网关：优先默认路由，否则退而取任意带网关的 IPv4 路由。
+      // 实测模拟器以太网里 isDefaultRoute=false 但 hasGateway=true，
+      // 只认默认路由会读不到网关（真机一般两者都为 true）。
+      let gwFound: string = '';
       for (let i = 0; i < props.routes.length; i++) {
         const r: connection.RouteInfo = props.routes[i];
-        if (r.isDefaultRoute && r.hasGateway && r.gateway !== undefined) {
-          const gw: string = r.gateway.address;
-          if (gw.indexOf('.') > 0) {
-            net.gateway = gw;
-            break;
-          }
+        if (r.gateway === undefined) {
+          continue;
+        }
+        const gw: string = r.gateway.address;
+        if (gw.indexOf('.') <= 0) {
+          continue;
+        }
+        if (r.isDefaultRoute) {
+          gwFound = gw;
+          break;
+        }
+        if (gwFound === '') {
+          gwFound = gw;
         }
       }
+      if (gwFound === '') {
+        // 最后兜底：同网段 .1（多数家用路由器都在这个地址）
+        gwFound = ipv4.substring(0, ipv4.lastIndexOf('.') + 1) + '1';
+      }
+      net.gateway = gwFound;
       const dot: number = ipv4.lastIndexOf('.');
       net.ip = ipv4;
       net.prefix = prefix;

@@ -6,6 +6,7 @@
     "pages/DiagPage",
     "pages/SignalPage",
     "pages/RadioPage",
-    "pages/LanPage"
+    "pages/LanPage",
+    "pages/RouterPage"
   ]
 }
