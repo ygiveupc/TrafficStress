@@ -29,7 +29,7 @@ import {
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
 const APP_NAME: string = '万维工坊';
-const APP_VERSION: string = '1.9.2';
+const APP_VERSION: string = '2.0.0';
 const APP_SLOGAN: string = '一间小工坊，装着各种网络小工具';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 

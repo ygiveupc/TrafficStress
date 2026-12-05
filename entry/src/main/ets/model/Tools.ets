@@ -95,6 +95,33 @@ export const ICON_ROUTER: string =
   'M66 83 L74 83 ' +
   'M92 83 L100 83';
 
+/** DNS 查询：地球经纬网（多服务器交叉验证） */
+export const ICON_DNS: string =
+  'M70 30 A40 40 0 1 1 69.9 30 ' +
+  'M30 70 L110 70 ' +
+  'M70 30 C46 48 46 92 70 110 ' +
+  'M70 30 C94 48 94 92 70 110';
+
+/** HTTP 标头：文档 + 折角 + 三行字段 */
+export const ICON_HEADER: string =
+  'M38 26 L88 26 L102 40 L102 112 L38 112 Z ' +
+  'M88 26 L88 40 L102 40 ' +
+  'M50 60 L90 60 ' +
+  'M50 78 L80 78 ' +
+  'M50 96 L86 96';
+
+/** IP 档案：定位图钉 + 中心点 */
+export const ICON_IP: string =
+  'M70 112 C70 112 36 80 36 60 A34 34 0 1 1 104 60 C104 80 70 112 70 112 Z ' +
+  'M58 60 A12 12 0 1 1 82 60 A12 12 0 1 1 58 60';
+
+/** IPv6：六边形 + 链路折线 */
+export const ICON_IPV6: string =
+  'M70 28 L108 49 L108 91 L70 112 L32 91 L32 49 Z ' +
+  'M48 70 L92 70 ' +
+  'M48 70 L60 58 ' +
+  'M92 70 L80 82';
+
 function makeTool(name: string, short: string, desc: string, route: string,
   icon: string, color: string, bg: string): ToolEntry {
   const t: ToolEntry = new ToolEntry();
@@ -113,16 +140,24 @@ export const TOOLS: ToolEntry[] = [
     'pages/StressPage', ICON_STRESS, '#E6820C', '#FFF4E5'),
   makeTool('网络测速', '测速', '延迟 / 下载 / 上传，换算宽带档位',
     'pages/SpeedPage', ICON_SPEED, '#0A59F7', '#EDF3FF'),
-  makeTool('网络诊断', '诊断', 'TCP Ping / 端口 / DNS / HTTP 探测',
+  makeTool('网络深度诊断', '诊断', '六阶段体检 · 评分 · 抖动丢包 · 优化建议',
     'pages/DiagPage', ICON_DIAG, '#0EA96E', '#E7F7EF'),
   makeTool('网络信号', '信号', 'Wi-Fi / 移动网络的信号强度与链路详情',
     'pages/SignalPage', ICON_SIGNAL, '#7B5CFA', '#F1EDFF'),
   makeTool('网络电台', '电台', '收听流媒体电台，也能自己贴地址',
     'pages/RadioPage', ICON_RADIO, '#D6408A', '#FDEBF4'),
-  makeTool('局域网扫描', '内网', '扫当前网段，看局域网里都有谁在线',
+  makeTool('局域网资产发现', '内网', '三档扫描 · 服务指纹 · 变化对比 · 设备备注',
     'pages/LanPage', ICON_LAN, '#0E8FA9', '#E4F5F8'),
   makeTool('路由器监控', '路由', '盯住网关：在线状态、延迟、健康度与事件',
-    'pages/RouterPage', ICON_ROUTER, '#0B8F7A', '#E3F6F1')
+    'pages/RouterPage', ICON_ROUTER, '#0B8F7A', '#E3F6F1'),
+  makeTool('DNS 查询', 'DNS', '三家 DoH 交叉验证，六类记录与 TTL',
+    'pages/DnsPage', ICON_DNS, '#7B5CFA', '#F1EDFF'),
+  makeTool('HTTP 标头检查', '标头', '响应头明细与安全头评分',
+    'pages/HeaderPage', ICON_HEADER, '#E6820C', '#FFF4E5'),
+  makeTool('IP 档案', 'IP', '公网出口归属与本机隐私提示',
+    'pages/IpPage', ICON_IP, '#0A59F7', '#EDF3FF'),
+  makeTool('IPv6 检测', 'v6', '本地地址 / AAAA / 公网出口端到端检测',
+    'pages/Ipv6Page', ICON_IPV6, '#0E8FA9', '#E4F5F8')
 ];
 
 /** 首页放前四个常用入口，再多就挤了；完整清单在工具箱 */

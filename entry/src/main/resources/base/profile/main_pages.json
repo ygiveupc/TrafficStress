@@ -7,6 +7,10 @@
     "pages/SignalPage",
     "pages/RadioPage",
     "pages/LanPage",
-    "pages/RouterPage"
+    "pages/RouterPage",
+    "pages/DnsPage",
+    "pages/HeaderPage",
+    "pages/IpPage",
+    "pages/Ipv6Page"
   ]
 }
