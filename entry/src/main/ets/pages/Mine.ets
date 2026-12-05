@@ -1,7 +1,7 @@
 /**
  * 我的页签 —— 应用中心
  *
- * 「铁锅炖」是一锅大杂烩：现在炖着压测、测速、诊断，以后还会往里加别的工具。
+ * 「万维工坊」是个工具合集：现在装着压测、测速、诊断，以后还会往里加别的工具。
  * 所以这一页不能只服务测速，得做成应用级的中心：
  *  - 应用名片：名字、定位、版本、已下锅的工具数
  *  - 当前网络（任何工具都用得上的底账）
@@ -28,9 +28,9 @@ import {
 } from '../model/Theme';
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
-const APP_NAME: string = '铁锅炖';
-const APP_VERSION: string = '1.9.1';
-const APP_SLOGAN: string = '一口锅，炖着各种网络小工具';
+const APP_NAME: string = '万维工坊';
+const APP_VERSION: string = '1.9.2';
+const APP_SLOGAN: string = '一间小工坊，装着各种网络小工具';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 
 @Styles
