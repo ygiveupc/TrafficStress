@@ -25,6 +25,7 @@ import {
 } from '../model/StressTypes';
 import { SpeedResult, fmtMbps, gradeText } from '../model/SpeedTypes';
 import { HOME_ENTRIES, ToolEntry } from '../model/Tools';
+import { ToolIcon } from '../components/ToolIcon';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_DIVIDER, C_WARN }
   from '../model/Theme';
 
@@ -132,25 +133,7 @@ export struct HomeView {
   @Builder
   QuickEntry(t: ToolEntry) {
     Column({ space: 7 }) {
-      Stack({ alignContent: Alignment.Center }) {
-        Column()
-          .width(40)
-          .height(40)
-          .borderRadius(13)
-          .backgroundColor(t.bg)
-        Path()
-          .commands(t.icon)
-          .stroke(t.color)
-          .strokeWidth(2.9)
-          .strokeLineCap(LineCapStyle.Round)
-          .strokeLineJoin(LineJoinStyle.Round)
-          .fill('#00000000')
-          .width(32)
-          .height(32)          // 线稿 24 视口、图形重心在 (12,12)，以中心放大 1.75 倍后正对色块中央
-          .scale({ x: 1.75, y: 1.75 })
-      }
-      .width(40)
-      .height(40)
+      ToolIcon(t.icon, t.color, t.bg)
 
       Text(t.short)
         .fontSize(12)

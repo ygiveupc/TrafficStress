@@ -22,13 +22,14 @@ import { SpeedRecords } from '../components/SpeedRecords';
 import { RecordStore } from '../service/RecordStore';
 import { SpeedStore } from '../service/SpeedStore';
 import { TOOLS, ToolEntry } from '../model/Tools';
+import { ToolIcon } from '../components/ToolIcon';
 import {
   C_BG, C_CARD, C_TEXT, C_TEXT2, C_PRIMARY, C_PRIMARY_BG, C_WARN, C_DANGER, C_DIVIDER
 } from '../model/Theme';
 
 /** 应用信息（与 AppScope/app.json5 保持一致） */
 const APP_NAME: string = '铁锅炖';
-const APP_VERSION: string = '1.9.0';
+const APP_VERSION: string = '1.9.1';
 const APP_SLOGAN: string = '一口锅，炖着各种网络小工具';
 const BUNDLE_NAME: string = 'com.example.trafficstress';
 
@@ -218,23 +219,7 @@ export struct MineView {
 
       ForEach(TOOLS, (t: ToolEntry) => {
         Row({ space: 12 }) {
-          Stack({ alignContent: Alignment.Center }) {
-            Column()
-              .width(36)
-              .height(36)
-              .borderRadius(12)
-              .backgroundColor(t.bg)
-            Path()
-              .commands(t.icon)
-              .stroke(t.color)
-              .strokeWidth(2.9)
-              .strokeLineCap(LineCapStyle.Round)
-              .strokeLineJoin(LineJoinStyle.Round)
-              .fill('#00000000')
-              .width(32)
-              .height(32)          }
-          .width(36)
-          .height(36)
+          ToolIcon(t.icon, t.color, t.bg, 36, 12)
 
           Column({ space: 2 }) {
             Text(t.name)

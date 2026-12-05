@@ -13,6 +13,7 @@
 import { promptAction, router } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { TOOLS, ToolEntry } from '../model/Tools';
+import { ToolIcon } from '../components/ToolIcon';
 import { C_BG, C_CARD, C_TEXT, C_TEXT2 } from '../model/Theme';
 
 @Component
@@ -68,23 +69,7 @@ export struct ToolboxView {
   ToolCard(t: ToolEntry) {
     Column({ space: 6 }) {
       Row() {
-        Stack({ alignContent: Alignment.Center }) {
-          Column()
-            .width(40)
-            .height(40)
-            .borderRadius(13)
-            .backgroundColor(t.bg)
-          Path()
-            .commands(t.icon)
-            .stroke(t.color)
-            .strokeWidth(2.9)
-            .strokeLineCap(LineCapStyle.Round)
-            .strokeLineJoin(LineJoinStyle.Round)
-            .fill('#00000000')
-            .width(32)
-            .height(32)        }
-        .width(40)
-        .height(40)
+        ToolIcon(t.icon, t.color, t.bg)
 
         Blank()
 
