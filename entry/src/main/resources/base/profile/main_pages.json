@@ -11,6 +11,7 @@
     "pages/DnsPage",
     "pages/HeaderPage",
     "pages/IpPage",
-    "pages/Ipv6Page"
+    "pages/Ipv6Page",
+    "pages/ChatPage"
   ]
 }

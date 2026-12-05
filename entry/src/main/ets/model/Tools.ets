@@ -122,6 +122,15 @@ export const ICON_IPV6: string =
   'M48 70 L60 58 ' +
   'M92 70 L80 82';
 
+/** 局域网聊天室：前后两个对话气泡 + 各自的消息点 */
+export const ICON_CHAT: string =
+  'M65 48 L108 48 L108 75 L82 75 L74 83 L74 75 L65 75 Z ' +
+  'M48 72 L92 72 L92 99 L66 99 L58 107 L58 99 L48 99 Z ' +
+  'M76 61 L77 61 ' +
+  'M86 61 L87 61 ' +
+  'M59 85 L60 85 ' +
+  'M69 85 L70 85';
+
 function makeTool(name: string, short: string, desc: string, route: string,
   icon: string, color: string, bg: string): ToolEntry {
   const t: ToolEntry = new ToolEntry();
@@ -157,7 +166,9 @@ export const TOOLS: ToolEntry[] = [
   makeTool('IP 档案', 'IP', '公网出口归属与本机隐私提示',
     'pages/IpPage', ICON_IP, '#0A59F7', '#EDF3FF'),
   makeTool('IPv6 检测', 'v6', '本地地址 / AAAA / 公网出口端到端检测',
-    'pages/Ipv6Page', ICON_IPV6, '#0E8FA9', '#E4F5F8')
+    'pages/Ipv6Page', ICON_IPV6, '#0E8FA9', '#E4F5F8'),
+  makeTool('局域网聊天室', '聊天', '同一 WiFi 下多人互聊 · 无需服务器',
+    'pages/ChatPage', ICON_CHAT, '#6C4CF1', '#F0ECFF')
 ];
 
 /** 首页放前四个常用入口，再多就挤了；完整清单在工具箱 */
